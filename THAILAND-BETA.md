@@ -1,11 +1,11 @@
-# Cockpit+ Thailand beta — 0.9.27
+# Cockpit+ Thailand beta — 0.9.30
 
 This is an experimental modification of Hyperionism's Cockpit+ 0.9.26.
 The original application ID is deliberately unchanged to update the existing
 app instead of running two competing overlays. It is not an official upstream
 release. No change to native/fullview-patch.js, CarPlay, cluster-render,
 waze-on-cluster or cockpit-fullview is included. The dependency versions remain
-2.9.9, 2.9.7 and 1.1.0, respectively.
+2.9.11, 2.9.8 and 1.1.0, respectively.
 
 ## Changes
 
@@ -21,8 +21,8 @@ waze-on-cluster or cockpit-fullview is included. The dependency versions remain
 ## Local checks
 
 `npm run build:stub`, `REQUIRE_DIST=1 npm test`, then
-`node release/build_catalog.js --repo OWNER/REPO --tag v0.9.27`.
-The no-SDK package is `dist/id7_cockpit_plus@0.9.27.tgz`.
+`node release/build_catalog.js --repo OWNER/REPO --tag v0.9.30`.
+The no-SDK package is `dist/id7_cockpit_plus@0.9.30.tgz`.
 
 ## Publishing to your fork (after review)
 
@@ -38,7 +38,7 @@ repository. The workflow itself has not been run on GitHub here.
 
 Record original app settings and the original source. Do not remove native
 components. Add the fork's Releases source, keep Hyperionism as the source of
-native tools, and confirm Store offers 0.9.27 for id7_cockpit_plus. If Store
+native tools, and confirm Store offers 0.9.30 for id7_cockpit_plus. If Store
 chooses another version or asks to replace a native dependency, stop. Back up
 settings using the app's available methods before changing it.
 
