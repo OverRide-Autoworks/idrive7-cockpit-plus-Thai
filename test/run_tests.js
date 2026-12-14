@@ -3287,6 +3287,44 @@ function inBox(x, y, box) {
         fs.rmSync(tmpDir, { recursive: true, force: true });
     });
 
+    await test('Thailand beta: Thai glyphs, stacking, navigation and music text', () => {
+        const fonts = require(path.join(KIT_RT, 'fonts'));
+        const thai = require(path.join(APP_DIR, 'thai_text'));
+        require(path.join(APP_DIR, 'bmw_font')).installStockBmwFonts(fonts, {});
+        const road = 'ถนนสุขุมวิท';
+        const phrase = 'เลี้ยวขวา เข้าสู่ถนนสุขุมวิท';
+        const cv = new Canvas(600, 110);
+        const opts = { font: 'bold', literal: true };
+        const f = fonts.get('bold', 32, phrase);
+        for (const ch of phrase) {
+            if (!thai.hasThai(ch)) continue;
+            const cp = ch.codePointAt(0), rg = thai.resolve(cp);
+            assert(rg && rg.g && rg.g[2] > 0 && rg.g[3] > 0, 'missing glyph ' + ch);
+            assert.deepStrictEqual(fonts.resolveGlyph(f, cp), rg);
+        }
+        const r = fonts.layoutThai(f, 32, 'กิ้', 0);
+        assert.strictEqual(r.runs.length, 3);
+        assert(r.runs[2].dy < 0, 'tone mark must move above vowel');
+        assert.strictEqual(r.runs[1].rg.g[6], 0, 'combining vowel must have no advance');
+        assert.strictEqual(thai.clusters('กิ้').length, 1);
+        assert.strictEqual(thai.safePrefix('กิ้ก', 2), '');
+        const w = cv.textWidth(phrase, 32, opts);
+        assert(w > 50 && w < 600);
+        assert.strictEqual(cv.text(phrase, 15, 65, 32, [255,255,255,255], opts), w);
+        assert(cv.d.some((v,i) => i % 4 === 3 && v > 0));
+        const hud = new Canvas(HUD_ROAD_W, HUD_ROAD_H);
+        assert.strictEqual(drawHudRoadBanner(hud, {road: road}), true);
+        assert(hud.d.some((v,i) => i % 4 === 3 && v > 0));
+        const song = parseHmiPlayerMetadata({firstLineText: road, secondLineText: 'เพลงไทย'});
+        assert.strictEqual(song.title, road);
+        assert.strictEqual(song.artist, 'เพลงไทย');
+        const pg = paginateTitle(cv, phrase, 120, [24], 24, 0);
+        assert(pg.text && pg.text !== '[Track]');
+        assert.strictEqual(cv.textWidth('กิ้',32,opts), r.width);
+        const bundled = path.join(ROOT, 'dist', 'id7_cockpit_plus', 'source', 'javascript', 'thai_card.pack');
+        assert(fs.existsSync(bundled), 'Thai pack missing from bundle');
+    });
+
     /* 29. Cockpit+ Manifest, Genuine WOC Icon, and MGU Store Repo Integrity */
     await test('Cockpit+ app.json, mgu-repo.json, package.json, icon.png & build_catalog.js offline validation', () => {
         const appSpec = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));

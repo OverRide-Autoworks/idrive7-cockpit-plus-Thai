@@ -92,7 +92,10 @@ function hasImageMagic(buf) {
     return false;
 }
 
+const thaiText = require('./thai_text');
+
 function isRenderableMediaCp(cp) {
+    if (cp >= 0x0e01 && cp <= 0x0e5b) return true;
     if (cp >= 0x20 && cp <= 0x7e) return true;
     if (cp === 0x00b0 || cp === 0x00b7 || cp === 0x2014 || cp === 0x2022 || cp === 0x2026) return true;
     if (cp >= 0x3000 && cp <= 0x30ff) return true; // CJK symbols, Hiragana, Katakana
@@ -152,7 +155,7 @@ function cleanMediaText(raw, maxLen) {
     kept = kept.replace(/\s+/g, ' ').trim();
     if (!kept) return rawTrim.length > 0 ? '[Track]' : '';
     const lim = maxLen || 160;
-    return kept.length > lim ? (kept.slice(0, lim - 3).trim() + '...') : kept;
+    return kept.length > lim ? (thaiText.safePrefix(kept, lim - 3).trim() + '...') : kept;
 }
 
 function extractMetaValue(v, depth) {
@@ -286,7 +289,7 @@ function paginateTitle(cv, title, maxW, sizes, minSize, elapsedMs) {
     const tokens = [];
     let curWord = '';
     let pendingSpace = false;
-    for (const ch of clean) {
+    for (const ch of thaiText.clusters(clean)) {
         if (/\s/.test(ch)) {
             if (curWord) {
                 tokens.push({ str: curWord, spaceBefore: pendingSpace });
@@ -297,7 +300,7 @@ function paginateTitle(cv, title, maxW, sizes, minSize, elapsedMs) {
             continue;
         }
         const cp = ch.codePointAt(0);
-        if (isCjkBreakCp(cp)) {
+        if (isCjkBreakCp(cp) || thaiText.hasThai(ch)) {
             if (curWord) {
                 tokens.push({ str: curWord, spaceBefore: pendingSpace });
                 curWord = '';
@@ -322,7 +325,7 @@ function paginateTitle(cv, title, maxW, sizes, minSize, elapsedMs) {
             // Very long single non-CJK token without spaces: slice cleanly to fit
             let part = line;
             while (part.length > 3 && cv.textWidth(part + '..', minSz, BOLD_OPTS) > maxW) {
-                part = part.slice(0, -1);
+                part = thaiText.clusters(part).slice(0, -1).join('');
             }
             const rest = line.slice(part.length);
             if (rest) tokens.splice(idx, 0, { str: rest, spaceBefore: false });

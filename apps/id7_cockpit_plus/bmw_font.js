@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const thai = require('./thai_text');
 
 const DEFAULT_MGU_FONT_DIR = '/mnt/dataro/dataro2/hmi/common/font';
 const SHARED_FONT_DIR = '/var/opt/cluster-render/fonts';
@@ -723,6 +724,8 @@ function ensureFontsHooked(fontsMod, log) {
 
     fontsMod.resolveGlyph = function (primaryFont, cp) {
         if (!primaryFont) return null;
+        const tg = thai.resolve(cp);
+        if (tg) return tg;
 
         // 1. Dynamic 1:1 native-pixel vector font handle (YouSheBiaoTiHei / BMWTARG / BMWTALG / Vector CJK)
         if (primaryFont._vec && primaryFont._ttf) {
@@ -777,9 +780,14 @@ function ensureFontsHooked(fontsMod, log) {
         return origResolveFn ? origResolveFn.call(fontsMod, primaryFont, cp) : null;
     };
 
+    fontsMod.layoutThai = function (f, size, s, spacing) {
+        return thai.layout(f, size, s, spacing, fontsMod.resolveGlyph);
+    };
+
     fontsMod.measureMixed = function (f, size, s, spacing) {
         if (!f || s === undefined || s === null) return 0;
         const str = String(s);
+        if (thai.hasThai(str)) return fontsMod.layoutThai(f, size, str, spacing).width;
         const sp = spacing || 0;
         let w = 0;
         let count = 0;

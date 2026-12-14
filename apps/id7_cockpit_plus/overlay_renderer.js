@@ -1,4 +1,5 @@
 'use strict';
+const thaiText = require('./thai_text');
 /**
  * overlay_renderer.js - manages ClusterRender layers across:
  *   - hud (800x480 on 0x323):
@@ -482,7 +483,7 @@ function fitTextLine(cv, str, maxW, sizes, fontName) {
         }
     }
     const minSz = sizes[sizes.length - 1];
-    const cps = Array.from(clean);
+    const cps = thaiText.clusters(clean);
     while (cps.length > 3 && cv.textWidth(cps.join('').trim() + '...', minSz, fOpt) > maxW) {
         cps.pop();
     }

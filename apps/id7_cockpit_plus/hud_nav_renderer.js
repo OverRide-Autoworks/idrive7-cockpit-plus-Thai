@@ -1,4 +1,5 @@
 'use strict';
+const thaiText = require('./thai_text');
 /**
  * hud_nav_renderer.js - Full-height vector turn-by-turn directions & lane guidance on the HUD.
  *
@@ -235,7 +236,7 @@ function cleanDisplayText(s) {
 
 function fitDisplayText(cv, s, size, w, opts) {
     if (cv.textWidth(s, size, opts) <= w) return s;
-    const cps = Array.from(String(s || ''));
+    const cps = thaiText.clusters(String(s || ''));
     while (cps.length > 1 && cv.textWidth(cps.join('').trim() + '...', size, opts) > w) {
         cps.pop();
     }
@@ -257,7 +258,7 @@ function wrapDisplayText(cv, s, size, w, opts, lines) {
             const next = cur ? (cur + ' ' + word) : word;
             if (width(next) <= w) { cur = next; words.shift(); continue; }
             if (cur) { out.push(cur); cur = ''; continue; }
-            const cps = Array.from(word);
+            const cps = thaiText.clusters(word);
             let n = cps.length;
             while (n > 1 && width(cps.slice(0, n).join('')) > w) n--;
             out.push(cps.slice(0, n).join(''));
@@ -271,7 +272,7 @@ function wrapDisplayText(cv, s, size, w, opts, lines) {
         }
         return out;
     }
-    const cps = Array.from(clean);
+    const cps = thaiText.clusters(clean);
     const out = [];
     let idx = 0;
     while (idx < cps.length && out.length < lines) {

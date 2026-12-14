@@ -1,0 +1,41 @@
+name: Publish Thailand beta (app only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  beta:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build and test
+        run: |
+          npm run build:stub
+          REQUIRE_DIST=1 npm test
+      - name: Build beta release (no native packages)
+        run: |
+          node -e "const fs=require('fs'),p='apps/id7_cockpit_plus/app.json',j=JSON.parse(fs.readFileSync(p)); j.repoLink='github.com/'+process.env.GITHUB_REPOSITORY;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')"
+          node release/build_catalog.js --repo "$GITHUB_REPOSITORY"
+          node -e "const fs=require('fs'),p='dist/catalog.json',j=JSON.parse(fs.readFileSync(p));j.components=j.components.filter(c=>c.id==='id7_cockpit_plus');fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')"
+      - name: Publish explicit beta and catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(node -p "require('./apps/id7_cockpit_plus/app.json').version")
+          TAG="v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'Release already exists; bump version instead of replacing a tested binary.' >&2
+            exit 1
+          fi
+          gh release create "$TAG" "dist/id7_cockpit_plus@$VER.tgz" dist/id7_cockpit_plus.png dist/mgu-store.json dist/catalog.json --target "$GITHUB_SHA" --prerelease --title "Cockpit+ Thailand beta $VER" --notes 'Experimental Thai text rendering. Existing compatible Hyperionism native stack required. Test on a parked car before customer deployment.'
+          if gh release view catalog >/dev/null 2>&1; then
+            gh release upload catalog dist/catalog.json dist/id7_cockpit_plus.png --clobber
+          else
+            gh release create catalog dist/catalog.json dist/id7_cockpit_plus.png --target "$GITHUB_SHA" --title 'Cockpit+ Thailand beta catalog' --notes 'App-only test feed. Requires the existing Hyperionism stack.'
+          fi

@@ -424,6 +424,16 @@ class Canvas {
         if (!f) return 0;
         c = rgba(c);
         const spacing = opts.spacing || 0;
+        // Cockpit+ Thailand: keep measurement and Thai mark positions identical.
+        if (fonts.layoutThai && /[\u0e00-\u0e7f]/.test(s)) {
+            const line = fonts.layoutThai(f, size, s, spacing);
+            const start = opts.align === 'center' ? x - line.width / 2 : opts.align === 'right' ? x - line.width : x;
+            for (const run of line.runs) {
+                const rf = run.rg.font, g = run.rg.g, scale = size / rf.size;
+                if (g[2] && g[3]) this._blit(rf, g[0], g[1], g[2], g[3], start + run.x + g[4] * scale, y + run.dy + g[5] * scale, scale, c);
+            }
+            return line.width;
+        }
         const w = fonts.measureMixed(f, size, s, spacing);
         let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
         for (const ch of s) {
